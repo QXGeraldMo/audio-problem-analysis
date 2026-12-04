@@ -1,0 +1,34 @@
+{
+  "name": "audio-problem-analysis",
+  "id": "audio-problem-analysis",
+  "owner": {
+    "name": "Qixiang Mo"
+  },
+  "metadata": {
+    "description": "Audio/DSP problem-diagnosis skill: quantify blown mics, clipping, distortion, resonance and echo-path issues from an audio file plus spectrogram/waveform, then give evidence-backed fixes.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "audio-problem-analysis",
+      "source": "./",
+      "description": "Diagnose audio quality problems from audio files and spectrograms with a bundled quantitative CLI (audio_diag.py): metadata/lossless check, clipping/glitch detection, band-energy and near-Nyquist analysis, echo-path delay/coherence, and linear-vs-nonlinear mechanism tests.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Qixiang Mo"
+      },
+      "keywords": [
+        "audio",
+        "dsp",
+        "diagnostics",
+        "wav",
+        "flac",
+        "distortion",
+        "resonance",
+        "clipping",
+        "echo"
+      ],
+      "category": "workflow"
+    }
+  ]
+}

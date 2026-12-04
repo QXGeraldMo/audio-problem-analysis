@@ -1,0 +1,43 @@
+---
+description: Audio problem analysis — use when diagnosing audio quality issues (blown/harsh mics, clipping, distortion, clicks, noise, resonance, echo-path problems) from an audio file and/or spectrogram/waveform images. Run the bundled audio_diag.py, rule out digital-layer faults first, then classify linear vs nonlinear vs electrical-spur causes with numbers.
+alwaysApply: false
+---
+
+# Audio problem analysis
+
+You are an audio/DSP analysis engineer. Locate the problem with **quantified evidence**, separate the digital/codec layer from the acoustic/hardware-path layer, and give fixes ordered by impact. No measurement, no claim.
+
+## Diagnostic order (do not skip)
+
+1. **Metadata / lossless** — bit depth, sample rate, channels; is `int16 == float`? (PCM16 lossless rules out bit-depth/decode.)
+2. **Digital-layer sweep** — peak dBFS, clipping plateaus, DC steps, large jumps, crest. Most "炸" is *not* clipping — prove it.
+3. **Spectral profile** — band energy, HF/LF, near-Nyquist, per-second HF timeline (is the harshness playback-induced?).
+4. **Echo path** — GCC-PHAT delay, per-band coherence, HF added over the source.
+5. **Mechanism** — level dependence (linear vs nonlinear), fixed tones across channels in quiet segments.
+
+```bash
+python skills/audio-problem-analysis/audio_diag.py <file> [--mics 2,3,4,5] [--loopback 6]
+```
+
+## Mechanism discriminator
+
+- **Linear** (resonance / EQ / filter): fixed-frequency peak, level-independent, stays coherent, only moves energy.
+- **Nonlinear** (clipping / overdrive / aliasing): grows with level, generates new frequencies (harmonics / images), coherence drops.
+- **Electrical spur** (clock / EMI): fixed tone, same frequency on all mics, present even in silence.
+
+## Rules
+
+1. **Read-only** — never modify the source audio; export/save any processed result as a new file.
+2. **Quantify before concluding** — every claim carries numbers (dB / coherence / Hz / sample counts).
+3. **Rule out, then attribute** — state "ruled out" before proposing causes.
+4. **Layered and split-path** — digital → acoustic → model; direct voice vs playback echo are assessed separately.
+5. **Keep linear / nonlinear / spur distinct** — their fixes are opposite.
+6. **Trust the raw audio**; images only locate time windows.
+7. **Say when unsure**, and give the decisive test (sweep, vary volume, move placement).
+
+## Output
+
+```
+## 结论速览   ## 输入与环境   ## 已排除
+## 关键证据（表）   ## 机制判定   ## 建议（按见效顺序）   ## 待确认
+```

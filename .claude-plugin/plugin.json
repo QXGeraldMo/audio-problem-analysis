@@ -1,0 +1,23 @@
+{
+  "name": "audio-problem-analysis",
+  "description": "Diagnose audio quality problems from audio files and spectrogram/waveform images with a bundled quantitative CLI. Rules out digital-layer faults (bit depth, clipping, glitches) first, then localizes acoustic/path faults (resonance vs nonlinear distortion vs electrical spur) with numbers, and returns fixes ordered by impact.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Qixiang Mo"
+  },
+  "license": "MIT",
+  "keywords": [
+    "audio",
+    "dsp",
+    "diagnostics",
+    "wav",
+    "flac",
+    "distortion",
+    "resonance",
+    "clipping",
+    "echo"
+  ],
+  "skills": [
+    "./skills/audio-problem-analysis"
+  ]
+}

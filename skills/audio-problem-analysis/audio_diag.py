@@ -1,7 +1,10 @@
 """audio_diag.py — 音频问题诊断 CLI（只读，绝不修改原始文件）。
 
 用法:
-    python audio_diag.py <file> [--mics 2,3,4,5] [--loopback 6] [--max-seconds N]
+    python audio_diag.py <file> [--report [OUT.md]] [--mics 2,3,4,5] [--loopback 6] [--max-seconds N]
+
+--report 把量化底稿 + 待填分析骨架写入 MD 报告；OUT.md 省略时默认
+<音频名>-report.md（与音频同目录）。每次分析都必须产出这份 MD 报告。
 
 支持 WAV（任意 PCM 位深，用 wave 模块）与 FLAC/其它（需 soundfile）。优先用 soundfile。
 按层级输出，便于逐条核对结论：
@@ -17,6 +20,9 @@
 from __future__ import annotations
 
 import argparse
+import datetime
+import io
+import os
 import sys
 
 import numpy as np
@@ -150,6 +156,21 @@ def section(title):
     print("\n" + "=" * 70)
     print(title)
     print("=" * 70)
+
+
+class _Tee:
+    """stdout 分流：同时写终端与缓冲（用于 --report 落盘）。"""
+
+    def __init__(self, *streams):
+        self.streams = streams
+
+    def write(self, s):
+        for st in self.streams:
+            st.write(s)
+
+    def flush(self):
+        for st in self.streams:
+            st.flush()
 
 
 def analyze_meta(data, sr, i16, backend):
@@ -319,9 +340,62 @@ def analyze_mechanism(data, sr, mics, loopback):
 
 
 # ----------------------------------------------------------------------------
+# MD 报告产出
+# ----------------------------------------------------------------------------
+def default_report_path(path: str) -> str:
+    stem, _ = os.path.splitext(path)
+    return stem + "-report.md"
+
+
+REPORT_TEMPLATE = """# 音频问题分析报告 — {name}
+
+- 音频：`{path}`
+- 分析日期：{date}
+- 生成命令：`python audio_diag.py {path} --report`
+
+> 本报告由 audio_diag.py 自动生成量化底稿。分析者须逐层核对底稿数据后，
+> 填写下方各节内容并删除「（待填）」标记与本提示；每个结论附数字。
+
+## 结论速览（待填）
+
+## 输入与环境（待填）
+
+## 已排除（待填）
+
+## 关键证据（待填）
+
+## 机制判定（待填）
+
+## 建议（待填）
+
+## 待确认（待填）
+
+---
+
+## 附录：量化底稿（audio_diag.py）
+
+```
+{baseline}
+```
+"""
+
+
+def write_report(out_path: str, src_path: str, baseline: str) -> None:
+    md = REPORT_TEMPLATE.format(
+        name=os.path.basename(src_path),
+        path=src_path,
+        date=datetime.date.today().isoformat(),
+        baseline=baseline.rstrip(),
+    )
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(md)
+
+
 def main():
     ap = argparse.ArgumentParser(description="音频问题诊断（只读）")
     ap.add_argument("path")
+    ap.add_argument("--report", nargs="?", const="auto", default=None,
+                    help="把量化底稿+待填骨架写入 MD 报告；省略路径时用 <音频名>-report.md")
     ap.add_argument("--mics", default=None, help="麦克风通道，如 2,3,4,5")
     ap.add_argument("--loopback", type=int, default=None, help="回采通道索引")
     ap.add_argument("--max-seconds", type=float, default=None, help="只分析前 N 秒")
@@ -340,6 +414,11 @@ def main():
         loopback = args.loopback
         mics = [c for c in mics if c != loopback]
 
+    out = sys.stdout
+    buf = io.StringIO() if args.report else None
+    if buf is not None:
+        sys.stdout = _Tee(sys.stdout, buf)
+
     print(f"输入: {args.path}")
     print(f"通道角色: active={active} silent={silent} mics={mics} loopback={loopback}")
 
@@ -352,6 +431,14 @@ def main():
     else:
         section("4/5. 回声/机制分析")
         print("未识别到回采通道或麦克风通道，跳过路径分析。可用 --loopback/--mics 指定。")
+
+    if buf is not None:
+        sys.stdout = out
+        rep = args.report
+        if rep == "auto":
+            rep = default_report_path(args.path)
+        write_report(rep, args.path, buf.getvalue())
+        print(f"MD 报告已写入: {rep}")
 
 
 if __name__ == "__main__":
